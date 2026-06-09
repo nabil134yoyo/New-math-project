@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Riemann Sum & Integration Calculator</title>
+    <style>
+        :root {
+            --bg-primary: #1e1e24;
+            --bg-sidebar: #2a2a35;
+            --text-main: #f5f5fa;
+            --text-muted: #a0a0b0;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-purple: #8b5cf6;
+            --accent-orange: #f59e0b;
+            --border-color: #3f3f46;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 380px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            z-index: 10;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(135deg, #2e2e3d, #22222a);
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .sidebar-content {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .math-input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .math-prefix {
+            position: absolute;
+            left: 12px;
+            font-style: italic;
+            font-family: "Times New Roman", serif;
+            font-size: 1.2rem;
+            color: var(--accent-blue);
+            user-select: none;
+        }
+
+        .math-input-wrapper input {
+            width: 100%;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 12px 12px 12px 45px;
+            color: #ffffff;
+            font-size: 1.1rem;
+            font-family: monospace;
+            transition: all 0.2s ease;
+        }
+
+        .math-input-wrapper input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .bounds-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .number-input {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px;
+            color: #ffffff;
+            font-size: 1rem;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+        .number-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+        }
+
+        select.number-input {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23a0a0b0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 16px;
+            padding-right: 35px;
+        }
+
+        .range-slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .range-slider {
+            flex: 1;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        .slider-value {
+            min-width: 35px;
+            text-align: right;
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+
+        /* Results Card */
+        .results-panel {
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .result-val {
+            font-family: monospace;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .val-approx { color: var(--accent-orange); }
+        .val-exact { color: var(--accent-green); }
+        .val-error { color: #ef4444; }
+
+        /* Error Banner */
+        .error-banner {
+            background-color: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            display: none;
+            word-break: break-word;
+        }
+
+        /* Main Viewport */
+        .viewport {
+            flex: 1;
+            position: relative;
+            height: 100%;
+            background-color: var(--bg-primary);
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Controls Overlay on Canvas */
+        .canvas-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 8px;
+            z-index: 5;
+        }
+
+        .btn-control {
+            background-color: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .btn-control:hover {
+            background-color: var(--border-color);
+            border-color: var(--text-muted);
+        }
+
+        .btn-control:active {
+            transform: scale(0.95);
+        }
+
+        /* Custom Information Tooltip */
+        .info-card {
+            background-color: rgba(42, 42, 53, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .info-card code {
+            color: #ffffff;
+            background-color: rgba(255,255,255,0.1);
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-green);"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Riemann Integrator
+            </h1>
+            <p>Visual Calculus Graphing Utility</p>
+        </div>
+
+        <div class="sidebar-content">
+            <div class="input-group">
+                <label for="func-input">Function Expression</label>
+                <div class="math-input-wrapper">
+                    <span class="math-prefix">f(x)=</span>
+                    <input type="text" id="func-input" value="x^2 - 2*x + 1" autocomplete="off" spellcheck="false">
+                </div>
+                <div id="error-display" class="error-banner"></div>
+            </div>
+
+            <div class="bounds-row">
+                <div class="input-group">
+                    <label for="bound-a">Lower Bound (a)</label>
+                    <input type="number" id="bound-a" class="number-input" value="0" step="any">
+                </div>
+                <div class="input-group">
+                    <label for="bound-b">Upper Bound (b)</label>
+                    <input type="number" id="bound-b" class="number-input" value="3" step="any">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="intervals-n">Subintervals (n)</label>
+                <div class="range-slider-container">
+                    <input type="range" id="intervals-n" class="range-slider" min="1" max="200" value="20">
+                    <span id="n-val-display" class="slider-value">20</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="sum-method">Approximation Method</label>
+                <select id="sum-method" class="number-input">
+                    <option value="left">Left Riemann Sum</option>
+                    <option value="right">Right Riemann Sum</option>
+                    <option value="midpoint" selected>Midpoint Riemann Sum</option>
+                    <option value="trapezoidal">Trapezoidal Rule</option>
+                </select>
+            </div>
+
+            <div class="results-panel">
+                <div class="result-item">
+                    <span class="result-label">Approximated Area:</span>
+                    <span id="val-approx" class="result-val val-approx">0.00000</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Exact Integral (Analytical):</span>
+                    <span id="val-exact" class="result-val val-exact">0.00000</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Absolute Error Value:</span>
+                    <span id="val-error" class="result-val val-error">0.00000</span>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <strong>Supported Syntax:</strong> Operators <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>^</code>. Functions like <code>sin(x)</code>, <code>cos(x)</code>, <code>tan(x)</code>, <code>exp(x)</code>, <code>ln(x)</code>, <code>sqrt(x)</code>, and constant <code>pi</code> or <code>e</code>. Implicit multiplication is supported (e.g. <code>2x</code> or <code>4sin(x)</code>).
+            </div>
+        </div>
+    </div>
+
+    <div class="viewport" id="viewport-container">
+        <canvas id="graph-canvas"></canvas>
+
+        <div class="canvas-controls">
+            <button class="btn-control" id="zoom-in-btn" title="Zoom In">+</button>
+            <button class="btn-control" id="zoom-out-btn" title="Zoom Out">−</button>
+            <button class="btn-control" id="zoom-reset-btn" title="Reset Camera">⌕</button>
+        </div>
+    </div>
+
+    <script>
+        // --- SECURE MATH EXPRESSION PARSER & EVALUATOR ENGINE ---
+        function tokenize(str) {
+            str = str.replace(/\s+/g, '');
+            // Support implicit multiplication like 2x -> 2*x, or number before parenthesis/functions
+            str = str.replace(/(\d+)([a-zA-Z\(])/g, '$1*$2');
+            str = str.replace(/(\))([a-zA-Z0-9\(])/g, '$1*$2');
+
+            const tokens = [];
+            let i = 0;
+            while (i < str.length) {
+                let c = str[i];
+                if ('+-*/^()'.includes(c)) {
+                    tokens.push({ type: 'OP', val: c });
+                    i++;
+                } else if (/[0-9.]/.test(c)) {
+                    let num = '';
+                    while (i < str.length && /[0-9.]/.test(str[i])) {
+                        num += str[i];
+                        i++;
+                    }
+                    tokens.push({ type: 'NUM', val: parseFloat(num) });
+                } else if (/[a-zA-Z]/.test(c)) {
+                    let name = '';
+                    while (i < str.length && /[a-zA-Z0-9]/.test(str[i])) {
+                        name += str[i];
+                        i++;
+                    }
+                    if (name === 'x') {
+                        tokens.push({ type: 'VAR', val: 'x' });
+                    } else if (name === 'pi') {
+                        tokens.push({ type: 'NUM', val: Math.PI });
+                    } else if (name === 'e') {
+                        tokens.push({ type: 'NUM', val: Math.E });
+                    } else {
+                        tokens.push({ type: 'FUNC', val: name });
+                    }
+                } else {
+                    throw new Error(`Unexpected character character: "${c}"`);
+                }
+            }
+            return tokens;
+        }
+
+        function parse(tokens) {
+            let pos = 0;
+
+            function peek() { return tokens[pos]; }
+            function consume() { return tokens[pos++]; }
+
+            function parsePrimary() {
+                let t = peek();
+                if (!t) throw new Error("Unexpected end of expression parsing math formula.");
+                if (t.type === 'NUM' || t.type === 'VAR') {
+                    consume();
+                    return { type: t.type, val: t.val };
+                }
+                if (t.type === 'FUNC') {
+                    let fToken = consume();
+                    let next = peek();
+                    if (!next || next.val !== '(') {
+                        throw new Error(`Missing opening parenthesis after function '${fToken.val}'`);
+                    }
+                    consume(); // consume '('
+                    let arg = parseExpr();
+                    let closing = consume();
+                    if (!closing || closing.val !== ')') throw new Error(`Missing closing parenthesis for '${fToken.val}'`);
+                    return { type: 'CALL', name: fToken.val, arg: arg };
+                }
+                if (t.type === 'OP' && (t.val === '-' || t.val === '+')) {
+                    let op = consume().val;
+                    let expr = parsePower(); 
+                    return { type: 'UNARY', op: op, expr: expr };
+                }
+                if (t.type === 'OP' && t.val === '(') {
+                    consume(); // consume '('
+                    let expr = parseExpr();
+                    let closing = consume();
+                    if (!closing || closing.val !== ')') throw new Error("Mismatched opening or closing parenthesis structure");
+                    return expr;
+                }
+                throw new Error(`Unexpected syntax structure nearby "${t.val}"`);
+            }
+
+            function parsePower() {
+                let node = parsePrimary();
+                while (peek() && peek().type === 'OP' && peek().val === '^') {
+                    consume(); // consume '^'
+                    let right = parsePower(); 
+                    node = { type: 'BIN', op: '^', left: node, right: right };
+                }
+                return node;
+            }
+
+            function parseMulDiv() {
+                let node = parsePower();
+                while (peek() && peek().type === 'OP' && (peek().val === '*' || peek().val === '/')) {
+                    let op = consume().val;
+                    let right = parsePower();
+                    node = { type: 'BIN', op: op, left: node, right: right };
+                }
+                return node;
+            }
+
+            function parseExpr() {
+                let node = parseMulDiv();
+                while (peek() && peek().type === 'OP' && (peek().val === '+' || peek().val === '-')) {
+                    let op = consume().val;
+                    let right = parseMulDiv();
+                    node = { type: 'BIN', op: op, left: node, right: right };
+                }
+                return node;
+            }
+
+            let result = parseExpr();
+            if (pos < tokens.length) {
+                throw new Error("Unable to parse expression completely; check operators.");
+            }
+            return result;
+        }
+
+        function evaluateAST(node, xVal) {
+            switch (node.type) {
+                case 'NUM': return node.val;
+                case 'VAR': return xVal;
+                case 'UNARY': {
+                    let res = evaluateAST(node.expr, xVal);
+                    return node.op === '-' ? -res : res;
+                }
+                case 'BIN': {
+                    let l = evaluateAST(node.left, xVal);
+                    let r = evaluateAST(node.right, xVal);
+                    if (node.op === '+') return l + r;
+                    if (node.op === '-') return l - r;
+                    if (node.op === '*') return l * r;
+                    if (node.op === '/') return l / r;
+                    if (node.op === '^') return Math.pow(l, r);
+                    return 0;
+                }
+                case 'CALL': {
+                    let arg = evaluateAST(node.arg, xVal);
+                    switch (node.name) {
+                        case 'sin': return Math.sin(arg);
+                        case 'cos': return Math.cos(arg);
+                        case 'tan': return Math.tan(arg);
+                        case 'asin': return Math.asin(arg);
+                        case 'acos': return Math.acos(arg);
+                        case 'atan': return Math.atan(arg);
+                        case 'exp': return Math.exp(arg);
+                        case 'ln': return Math.log(arg);
+                        case 'log': return Math.log10(arg);
+                        case 'sqrt': return Math.sqrt(arg);
+                        case 'abs': return Math.abs(arg);
+                        default:
+                            throw new Error(`Unsupported math function standard '${node.name}' encountered.`);
+                    }
+                }
+            }
+            return 0;
+        }
+
+        let currentAST = null;
+        function evaluateFunction(x) {
+            if (!currentAST) return 0;
+            return evaluateAST(currentAST, x);
+        }
+
+        // --- GRAPH CONTROLS AND SYSTEM ANIMATION GRID ---
+        const canvas = document.getElementById('graph-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('viewport-container');
+
+        let transformState = {
+            offsetX: 0, 
+            offsetY: 0,
+            scaleX: 50,  
+            scaleY: 50
+        };
+
+        let isDragging = false;
+        let startDragX = 0;
+        let startDragY = 0;
+
+        function initializeCanvasContext() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            if (transformState.offsetX === 0 && transformState.offsetY === 0) {
+                resetViewCamera();
+            } else {
+                render();
+            }
+        }
+
+        function resetViewCamera() {
+            transformState.scaleX = 60;
+            transformState.scaleY = 60;
+            transformState.offsetX = canvas.width / 2.5;
+            transformState.offsetY = canvas.height / 1.6;
+            render();
+        }
+
+        function toScreenX(mathX) { return transformState.offsetX + mathX * transformState.scaleX; }
+        function toScreenY(mathY) { return transformState.offsetY - mathY * transformState.scaleY; }
+        function toMathX(screenX) { return (screenX - transformState.offsetX) / transformState.scaleX; }
+        function toMathY(screenY) { return (transformState.offsetY - screenY) / transformState.scaleY; }
+
+        // --- MATHEMATICAL INTEGRATION CALCULATIONS LOOP ---
+        function calculateExactIntegral(a, b, samples = 2000) {
+            if (a === b) return 0;
+            let n = samples;
+            if (n % 2 !== 0) n++; 
+            let h = (b - a) / n;
+            let sum = evaluateFunction(a) + evaluateFunction(b);
+            
+            for (let i = 1; i < n; i++) {
+                let x = a + i * h;
+                sum += (i % 2 === 0 ? 2 : 4) * evaluateFunction(x);
+            }
+            return (h / 3) * sum;
+        }
+
+        // --- CORE DRAWING & VISUALIZATION ROUTINE ---
+        function render() {
+            ctx.fillStyle = '#1e1e24';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const a = parseFloat(document.getElementById('bound-a').value) || 0;
+            const b = parseFloat(document.getElementById('bound-b').value) || 0;
+            const n = parseInt(document.getElementById('intervals-n').value) || 1;
+            const method = document.getElementById('sum-method').value;
+
+            drawGrid();
+
+            let approxValue = 0;
+            const deltaX = (b - a) / n;
+            let shapesToDraw = [];
+
+            if (currentAST && !isNaN(a) && !isNaN(b)) {
+                for (let i = 0; i < n; i++) {
+                    let xLeft = a + i * deltaX;
+                    let xRight = a + (i + 1) * deltaX;
+                    let xEval = xLeft; 
+
+                    if (method === 'left') xEval = xLeft;
+                    else if (method === 'right') xEval = xRight;
+                    else if (method === 'midpoint') xEval = xLeft + deltaX / 2;
+
+                    let yValLeft = evaluateFunction(xLeft);
+                    let yValRight = evaluateFunction(xRight);
+                    let yValEval = evaluateFunction(xEval);
+
+                    if (method === 'trapezoidal') {
+                        approxValue += (yValLeft + yValRight) * deltaX / 2;
+                        shapesToDraw.push({
+                            type: 'trapezoid',
+                            xl: xLeft,
+                            xr: xRight,
+                            yl: yValLeft,
+                            yr: yValRight
+                        });
+                    } else {
+                        approxValue += yValEval * deltaX;
+                        shapesToDraw.push({
+                            type: 'rectangle',
+                            xl: xLeft,
+                            xr: xRight,
+                            y: yValEval
+                        });
+                    }
+                }
+
+                const exactValue = calculateExactIntegral(a, b);
+                const absoluteError = Math.abs(exactValue - approxValue);
+
+                document.getElementById('val-approx').innerText = approxValue.toFixed(5);
+                document.getElementById('val-exact').innerText = exactValue.toFixed(5);
+                document.getElementById('val-error').innerText = absoluteError.toFixed(5);
+
+                drawIntegrationShapes(shapesToDraw);
+                drawFunctionCurve();
+            }
+        }
+
+        function drawGrid() {
+            ctx.lineWidth = 1;
+            let idealSpacing = 50; 
+            let approxUnits = idealSpacing / transformState.scaleX;
+            let step = Math.pow(10, Math.round(Math.log10(approxUnits)));
+            if (approxUnits / step > 5) step *= 5;
+            else if (approxUnits / step > 2) step *= 2;
+
+            const startX = toMathX(0);
+            const endX = toMathX(canvas.width);
+            const startY = toMathY(canvas.height);
+            const endY = toMathY(0);
+
+            ctx.font = "10px monospace";
+            ctx.fillStyle = "rgba(160, 160, 176, 0.4)";
+
+            let xFloor = Math.floor(startX / step) * step;
+            for (let x = xFloor; x <= endX; x += step) {
+                let sx = toScreenX(x);
+                ctx.strokeStyle = Math.abs(x) < 1e-7 ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.06)";
+                ctx.beginPath();
+                ctx.moveTo(sx, 0);
+                ctx.lineTo(sx, canvas.height);
+                ctx.stroke();
+
+                if (Math.abs(x) > 1e-7) {
+                    let syLabel = Math.max(15, Math.min(canvas.height - 5, transformState.offsetY + 12));
+                    ctx.fillText(Number(x.toFixed(4)), sx + 4, syLabel);
+                }
+            }
+
+            let yFloor = Math.floor(startY / step) * step;
+            for (let y = yFloor; y <= endY; y += step) {
+                let sy = toScreenY(y);
+                ctx.strokeStyle = Math.abs(y) < 1e-7 ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.06)";
+                ctx.beginPath();
+                ctx.moveTo(0, sy);
+                ctx.lineTo(canvas.width, sy);
+                ctx.stroke();
+
+                if (Math.abs(y) > 1e-7) {
+                    let sxLabel = Math.max(5, Math.min(canvas.width - 35, transformState.offsetX + 5));
+                    ctx.fillText(Number(y.toFixed(4)), sxLabel, sy - 4);
+                }
+            }
+
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "rgba(255,255,255,0.4)";
+            ctx.beginPath();
+            ctx.moveTo(0, transformState.offsetY);
+            ctx.lineTo(canvas.width, transformState.offsetY);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(transformState.offsetX, 0);
+            ctx.lineTo(transformState.offsetX, canvas.height);
+            ctx.stroke();
+        }
+
+        function drawIntegrationShapes(shapes) {
+            ctx.save();
+            shapes.forEach(shape => {
+                let sxLeft = toScreenX(shape.xl);
+                let sxRight = toScreenX(shape.xr);
+                let syZero = toScreenY(0);
+
+                ctx.beginPath();
+                if (shape.type === 'rectangle') {
+                    let syTop = toScreenY(shape.y);
+                    ctx.moveTo(sxLeft, syZero);
+                    ctx.lineTo(sxLeft, syTop);
+                    ctx.lineTo(sxRight, syTop);
+                    ctx.lineTo(sxRight, syZero);
+                } else if (shape.type === 'trapezoid') {
+                    let syLeftTop = toScreenY(shape.yl);
+                    let syRightTop = toScreenY(shape.yr);
+                    ctx.moveTo(sxLeft, syZero);
+                    ctx.lineTo(sxLeft, syLeftTop);
+                    ctx.lineTo(sxRight, syRightTop);
+                    ctx.lineTo(sxRight, syZero);
+                }
+                ctx.closePath();
+
+                ctx.fillStyle = "rgba(59, 130, 246, 0.22)";
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = "rgba(139, 92, 246, 0.7)";
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        function drawFunctionCurve() {
+            ctx.save();
+            ctx.beginPath();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#10b981"; 
+
+            let continuous = false;
+            for (let sx = 0; sx < canvas.width; sx++) {
+                let mx = toMathX(sx);
+                let my = evaluateFunction(mx);
+
+                if (!isNaN(my) && isFinite(my)) {
+                    let sy = toScreenY(my);
+                    if (sy >= -canvas.height && sy <= canvas.height * 2) {
+                        if (!continuous) {
+                            ctx.moveTo(sx, sy);
+                            continuous = true;
+                        } else {
+                            ctx.lineTo(sx, sy);
+                        }
+                    } else {
+                        continuous = false;
+                    }
+                } else {
+                    continuous = false;
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function parseInputExpression() {
+            const expInput = document.getElementById('func-input').value;
+            const errorBanner = document.getElementById('error-display');
+            try {
+                const tokens = tokenize(expInput);
+                currentAST = parse(tokens);
+                errorBanner.style.display = 'none';
+            } catch (err) {
+                currentAST = null;
+                errorBanner.innerText = err.message;
+                errorBanner.style.display = 'block';
+                document.getElementById('val-approx').innerText = "---";
+                document.getElementById('val-exact').innerText = "---";
+                document.getElementById('val-error').innerText = "---";
+            }
+            render();
+        }
+
+        document.getElementById('func-input').addEventListener('input', parseInputExpression);
+        document.getElementById('bound-a').addEventListener('input', render);
+        document.getElementById('bound-b').addEventListener('input', render);
+        document.getElementById('sum-method').addEventListener('change', render);
+        
+        const sliderN = document.getElementById('intervals-n');
+        const displayN = document.getElementById('n-val-display');
+        sliderN.addEventListener('input', (e) => {
+            displayN.innerText = e.target.value;
+            render();
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startDragX = e.clientX;
+            startDragY = e.clientY;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            let dx = e.clientX - startDragX;
+            let dy = e.clientY - startDragY;
+            transformState.offsetX += dx;
+            transformState.offsetY += dy;
+            startDragX = e.clientX;
+            startDragY = e.clientY;
+            render();
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            let mouseX = e.clientX - canvas.getBoundingClientRect().left;
+            let mouseY = e.clientY - canvas.getBoundingClientRect().top;
+            let mathMouseX = toMathX(mouseX);
+            let mathMouseY = toMathY(mouseY);
+            let zoomFactor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+            
+            if (transformState.scaleX * zoomFactor > 5 && transformState.scaleX * zoomFactor < 50000) {
+                transformState.scaleX *= zoomFactor;
+                transformState.scaleY *= zoomFactor;
+                transformState.offsetX = mouseX - mathMouseX * transformState.scaleX;
+                transformState.offsetY = mouseY + mathMouseY * transformState.scaleY;
+                render();
+            }
+        }, { passive: false });
+
+        document.getElementById('zoom-in-btn').addEventListener('click', () => {
+            transformState.scaleX *= 1.3;
+            transformState.scaleY *= 1.3;
+            render();
+        });
+        document.getElementById('zoom-out-btn').addEventListener('click', () => {
+            transformState.scaleX /= 1.3;
+            transformState.scaleY /= 1.3;
+            render();
+        });
+        document.getElementById('zoom-reset-btn').addEventListener('click', resetViewCamera);
+        window.addEventListener('resize', initializeCanvasContext);
+
+        parseInputExpression();
+        initializeCanvasContext();
+    </script>
+</body>
+</html>
